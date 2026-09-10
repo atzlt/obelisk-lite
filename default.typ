@@ -39,7 +39,7 @@
   descender: 0pt,
 )
 #let def-side = (
-  half-gutter: half-gutter, 
+  half-gutter: half-gutter,
   margin: e-margin-margin,
 )
 
@@ -69,11 +69,14 @@
   thm: (
     base: 1,
     numbering: "1.1",
-  )
+  ),
 )
 
 #let def-deco = (
-  line-number: true,
+  line-number: (
+    enable: true,
+    string: "0123456789ABCDEF",
+  ),
   adjust-inline-math: true,
 )
 
