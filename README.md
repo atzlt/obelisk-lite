@@ -110,12 +110,14 @@ For font replacements, _we recommend_:
 ### 3. Decoration Configuration
 
 ```typst
-deco: (line-number, adjust-inline-math)
+deco: (line-number: (enable, string), adjust-inline-math))
 heading: (h2: (sym, dy, size), h3: (sym, dy, size))
 ```
 
 * **`deco`**: configures decorations.
-  * `line-number`: toggle show line number or not. Default `true`.
+  * `line-number`: Configure the background line of numbers decoration.
+    * `enable`: whether to display the background number line at all. Default `true`.
+    * `string`: the content of the background number line. The length of the string must not exceed 42 characters, unless the page size has been customised. Default: `0123456789ABCDEF`.
   * `adjust-inline-math`: whether the template should automatically adjust the inline maths. Default `true`.
 
 * **`heading`**: configures H2 and H3 heading.

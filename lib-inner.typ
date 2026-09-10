@@ -91,7 +91,9 @@
       //     ..(block(width: 100%, height:texts.step),) * 42
       //   ),
       // )
-      if deco.line-number {
+      if (
+        deco.line-number.enable and (deco.line-number.string != "")
+      ) {
         let dx = if (
           calc.even(page-num) or not paper.two-sided
         ) {
@@ -106,6 +108,13 @@
         } else {
           -90deg
         }
+        let line-string = if (
+          calc.even(page-num) or not paper.two-sided
+        ) {
+          deco.line-number.string
+        } else {
+          deco.line-number.string.rev()
+        }
         set text(
           font: fonts.mono,
           features: ("tnum",),
@@ -117,8 +126,9 @@
             dx: dx,
             dy: margin.t + texts.step * (i + 1) - texts.ascender / 4,
             rotate(rot, [#(
-              "0123456789ABCDEF".at(calc.rem-euclid(i, 16))
-            )]),
+                line-string.at(calc.rem-euclid(i, line-string.len()))
+              )
+            ]),
           )
         }
       }
