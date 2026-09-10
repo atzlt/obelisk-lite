@@ -18,7 +18,14 @@ A high-precision Typst document template engineered for mathematical monographs,
 
 ## Core Features & Layout Architecture
 
-1. **Built-in Theorem Environments:** pre-configured environments for mathematical exposition (Theorems, Lemmas, Corollaries, and Proofs). Define your own using the exposed `#make-environment`.
+1. **Theorem Environments:** pre-configured decorations for mathematical exposition. Define your own using the exposed `#make-environment`, or use the following built-in expressions:
+  - `#theorem`
+  - `#lemma`
+  - `#proposition`
+  - `#corollary`
+  - `#definition`
+  - `#example`
+  - `#remark`
 
 2. **Grid-Aligned Blocks (`#bblock`):** Standard block elements can easily throw off a baseline grid due to fractional padding or stroke widths. Obelisk exposes the _baseline block_ `bblock` component, which automatically calculates and pads structural boxes so that the following text snaps perfectly back onto the running baseline. By default, all block equations are wrapped in `#bblock`.
 
