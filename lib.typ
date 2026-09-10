@@ -4,5 +4,5 @@
 )
 #import "theorem.typ": (
   corollary, definition, example, lemma, make-environment,
-  proof, proposition, remark, theorem,
+  proof, proposition, remark, theorem, diagram
 )

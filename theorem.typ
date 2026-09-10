@@ -125,6 +125,11 @@
   "REM",
   rgb("#854d0e"),
 )
+#let diagram = make-environment(
+  "Diagram",
+  "DIAG",
+  rgb("#1ca16c"),
+)
 
 #let proof(..args) = context {
   let pos = args.pos()

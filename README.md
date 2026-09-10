@@ -26,6 +26,7 @@ A high-precision Typst document template engineered for mathematical monographs,
   - `#definition`
   - `#example`
   - `#remark`
+  - `#diagram`
 
 2. **Grid-Aligned Blocks (`#bblock`):** Standard block elements can easily throw off a baseline grid due to fractional padding or stroke widths. Obelisk exposes the _baseline block_ `bblock` component, which automatically calculates and pads structural boxes so that the following text snaps perfectly back onto the running baseline. By default, all block equations are wrapped in `#bblock`.
 
