@@ -1,15 +1,19 @@
 // Layout primitives and page chrome, all reading the resolved `settings` state.
 
-#import "settings.typ": settings
+#import "settings.typ": design, settings
+#import "html.typ": sidenote as html-sidenote
 #import "@preview/hydra:0.6.3": hydra
 
 // Use the last heading of a page for the running header.
 #let hydra = hydra.with(use-last: true)
 
-// Advance the cursor by `count` line-grid steps.
+// Advance the cursor by `count` line-grid steps. In HTML the line grid belongs
+// to the stylesheet, so this emits nothing.
 #let v-step(count) = context {
-  let s = settings.get()
-  v(count * (s.texts.step + s.texts.ascender))
+  if target() != "html" {
+    let s = settings.get()
+    v(count * (s.texts.step + s.texts.ascender))
+  }
 }
 
 // Place `it` in the outer margin, flush right. `dx`/`dy` shift it; the rest go
@@ -41,7 +45,7 @@
 }
 
 // Text on a proportionally smaller line grid.
-#let small(it, scale: 2 / 3, size: 0.75em) = context {
+#let small(it, scale: design.small-scale, size: design.small-size * 1em) = context {
   let s = settings.get()
   set par(leading: s.texts.step * scale)
   text(size, it)
@@ -64,7 +68,7 @@
     top + left,
     dx: rule-dx,
     dy: 0pt,
-    line(start: (0%, 0%), end: (0%, 100%), stroke: 0.75pt + theme.line),
+    line(start: (0%, 0%), end: (0%, 100%), stroke: design.rule + theme.line),
   )
   place(
     bottom + center,
@@ -73,7 +77,7 @@
     box(
       fill: theme.page,
       outset: (top: side.half-gutter, bottom: side.half-gutter),
-      text(font: fonts.sans, fill: theme.line)[#h(2em)],
+      text(font: fonts.sans, fill: theme.line)[[#h(2em)]],
     ),
   )
 }
@@ -94,8 +98,10 @@
   place(bottom + left, dx: -side.half-gutter + 2em, dy: dy, section-title)
 }
 
-// A sidenote at the current position, in the outer margin.
+// A sidenote at the current position, in the outer margin. In HTML it stays in
+// the flow at its anchor; the stylesheet floats it into the margin.
 #let sidenote(it, dy: 0pt) = context {
+  if target() == "html" { return html-sidenote(it, dy: dy) }
   let s = settings.get()
   let dx = -here().position().x + s.margin.e
   let baseline-offset = s.texts.ascender * (2 / 3)
@@ -104,8 +110,9 @@
   h(0pt, weak: true)
 }
 
-// A page carrying only a centered, muted note.
+// A page carrying only a centered, muted note. Meaningless without pages.
 #let blank-page(..args) = context {
+  if target() == "html" { return }
   let s = settings.get()
   set page(
     background: {

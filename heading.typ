@@ -1,23 +1,19 @@
 // Heading and outline rendering.
 
-#import "settings.typ": settings
+#import "settings.typ": appendix-index, appendix-numbering, design, settings
 #import "layout.typ": blank-page, place-node
+#import "html.typ": (
+  heading as html-heading, node as html-node, number as html-number,
+  outline-title as html-outline-title, section as html-section,
+)
 
-// Section (level 1) pages.
-#let section-emblem-size = 7cm
-#let section-emblem-overhang = 10pt
-#let section-emblem-font = 120pt
-#let section-emblem-stroke = 3pt
-#let section-border = 0.75pt
-#let section-title-scale = 3.5
-#let section-lead = 3 // in grid steps
-#let section-title-space = 2 // blank steps below the title
-
-// Subheadings, in grid steps.
-#let h2-gap = (above: 4, below: 3)
-#let h3-gap = (above: 3, below: 2)
-
-#let outline-rule = 0.25pt
+// Insert an appendix: a level-1 divider outside the section count, lettered
+// from A. Appendices are a terminal run — a numbered section after one is not
+// supported.
+#let appendix(body) = {
+  appendix-index.step()
+  heading(level: 1, numbering: appendix-numbering, body)
+}
 
 // Text drawn twice in the page color — once outlined, once filled — so it reads
 // as a glyph with a bold inner border.
@@ -36,40 +32,40 @@
   blank-page(weak: true)
 
   let emblem = box(
-    width: section-emblem-size,
-    height: section-emblem-size,
-    stroke: section-border + s.theme.line,
+    width: design.emblem,
+    height: design.emblem,
+    stroke: design.emblem-border + s.theme.line,
     fill: s.theme.page,
     align(
       center + horizon,
       outlined-text(
         font: s.fonts.sans,
-        size: section-emblem-font,
-        stroke: section-emblem-stroke + s.theme.line,
+        size: design.emblem-font,
+        stroke: design.emblem-stroke + s.theme.line,
         [#symbol],
       ),
     ),
   )
   place(
     top + left,
-    dx: -margin.e - section-emblem-overhang,
-    dy: -margin.t - step - section-emblem-overhang,
+    dx: -margin.e - design.emblem-overhang,
+    dy: -margin.t - step - design.emblem-overhang,
     emblem,
   )
 
-  v(step * section-lead * 4)
-  set par(leading: step * section-lead, justify: false)
+  v(step * design.lead * 4)
+  set par(leading: step * design.lead, justify: false)
   set block(
-    above: step * section-lead,
-    below: step * section-title-space,
+    above: step * design.lead,
+    below: step * design.title-space,
     breakable: false,
   )
   text(
-    size: texts.size * section-title-scale,
+    size: texts.size * design.title-scale,
     font: s.fonts.sans,
     align(right, title),
   )
-  v(step * section-lead)
+  v(step * design.lead)
 }
 
 #let contents-icon = "<?xml version=\"1.0\" encoding=\"utf-8\"?><svg width=\"800px\" height=\"800px\" viewBox=\"0 0 24 24\" fill=\"none\" xmlns=\"http://www.w3.org/2000/svg\"><path d=\"M4 6H20M4 12H14M4 18H9\" stroke=\"#eaeaea\" stroke-width=\"2\" stroke-linecap=\"square\"/></svg>"
@@ -78,12 +74,23 @@
 #let outline-entry(it, step) = {
   let location = it.element.location()
   let numbers = counter(heading).at(location)
+  let index = appendix-index.at(location)
   let title = {
     show linebreak: ""
     it.element.body
   }
   let label = if it.level == 1 {
-    [Section #numbering("1", ..numbers) #title]
+    if it.element.numbering == appendix-numbering {
+      [Appendix #numbering("A", ..index) #title]
+    } else {
+      [Section #numbering("1", ..numbers) #title]
+    }
+  } else if index.at(0) > 0 {
+    [#numbering(
+        "A" + range(numbers.len() - 1).map(_ => ".1").join(""),
+        ..index,
+        ..numbers.slice(1),
+      ) #title]
   } else {
     [#numbering("1.1.1", ..numbers) #title]
   }
@@ -105,9 +112,68 @@
   )
 }
 
+// HTML: the emblem and the markers are ordinary elements that the stylesheet
+// positions. The heading tag is emitted here because a show rule that replaces
+// a heading bypasses Typst's own tag generation, and the number is spelled out
+// because a replacement loses the numbering Typst would have rendered.
+#let html-heading-rules(it, s) = {
+  show heading.where(level: 1): it => context {
+    if it.numbering == appendix-numbering {
+      html-heading(1, html-section(
+        numbering("A", ..appendix-index.at(here())),
+        it.body,
+        word: "Appendix",
+      ))
+    } else {
+      html-heading(1, html-section(counter(heading).at(here()).at(0), it.body))
+    }
+  }
+  show heading.where(level: 2): it => context {
+    html-heading(2, [
+      #html-node(s.headings.h2.sym, dy: s.headings.h2.dy)
+      #html-number(2, counter(heading).at(here()), appendix: appendix-index.at(here())) #it.body
+    ])
+  }
+  show heading.where(level: 3): it => context {
+    html-heading(3, [
+      #html-node(s.headings.h3.sym, dy: s.headings.h3.dy)
+      #html-number(3, counter(heading).at(here()), appendix: appendix-index.at(here())) #it.body
+    ])
+  }
+  // `outline` carries a heading of its own, which is a title rather than a
+  // section and would otherwise open with an emblem. Level-1 entries read like
+  // the paged contents page — `Section 1 A` — while Typst keeps the rest.
+  show outline: it => {
+    show heading: it => html-heading(
+      1,
+      html-outline-title(it.body),
+      class: "h outline-title",
+    )
+    show outline.entry: it => {
+      if it.level == 1 {
+        let location = it.element.location()
+        let numbers = counter(heading).at(location)
+        let index = appendix-index.at(location)
+        if it.element.numbering == appendix-numbering {
+          link(location, [Appendix #numbering("A", ..index) #it.element.body])
+        } else {
+          link(location, [Section #numbering("1", ..numbers) #it.element.body])
+        }
+      } else {
+        it
+      }
+    }
+    it
+  }
+  it
+}
+
 // Installed by `init` via `show: heading-rules`.
 #let heading-rules(it) = context {
-  let (margin, fonts, texts, headings, theme) = settings.get()
+  let s = settings.get()
+  if target() == "html" { return html-heading-rules(it, s) }
+
+  let (margin, fonts, texts, headings, theme) = s
   let step = texts.step
 
   // Headings are set in the sans face.
@@ -116,11 +182,18 @@
     it
   }
 
-  // Level 1 opens the section on its own divider page.
+  // Level 1 opens the section on its own divider page — with its letter, when
+  // it is an appendix.
   show heading.where(level: 1): it => context {
-    let number = counter(heading).at(here()).at(0)
+    let is-appendix = it.numbering == appendix-numbering
+    let number = if is-appendix {
+      numbering("A", ..appendix-index.at(here()))
+    } else {
+      str(counter(heading).at(here()).at(0))
+    }
+    let word = if is-appendix { "Appendix" } else { "Section" }
     section-page(
-      [#text(weight: "light")[Section #number]\ #text(weight: "extrabold", it)],
+      [#text(weight: "light")[#word #number]\ #text(weight: "extrabold", it)],
       number,
       margin,
       texts,
@@ -131,8 +204,8 @@
   show heading.where(level: 2): it => {
     set text(size: texts.size * headings.h2.size)
     set block(
-      above: step * h2-gap.above,
-      below: step * h2-gap.below,
+      above: step * design.h2-gap.above,
+      below: step * design.h2-gap.below,
       breakable: false,
     )
     set par(leading: step, justify: false)
@@ -146,8 +219,8 @@
   show heading.where(level: 3): it => {
     set text(size: texts.size * headings.h3.size)
     set block(
-      above: step * h3-gap.above,
-      below: step * h3-gap.below,
+      above: step * design.h3-gap.above,
+      below: step * design.h3-gap.below,
       breakable: false,
     )
     set par(leading: step, justify: false)
@@ -160,7 +233,7 @@
   // The outline gets a divider page of its own.
   show outline: it => {
     show heading: _ => section-page(
-      [Table of Contents],
+      [table of contents],
       image(bytes(contents-icon), format: "svg", width: 60%),
       margin,
       texts,
@@ -168,7 +241,7 @@
     it
   }
 
-  set outline.entry(fill: line(length: 100%, stroke: outline-rule + theme.line))
+  set outline.entry(fill: line(length: 100%, stroke: design.outline-rule + theme.line))
   show outline.entry: it => outline-entry(it, step)
 
   it

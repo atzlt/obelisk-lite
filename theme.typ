@@ -24,14 +24,37 @@
   },
 )
 
+// A diagonal-stripe paint. `mono-stripes` paints it in paged output; the HTML
+// layer turns the same values into a repeating gradient.
+#let striped(bg, fg: white, spacing: 4pt, thickness: 1.4pt) = (
+  bg: bg,
+  fg: fg,
+  spacing: spacing,
+  thickness: thickness,
+)
+
 // A theorem style is a plain color or `(color: .., pattern: ..)`. This
-// normalizes either form to `(label:, paint:)` for the renderer.
+// normalizes either form to `(label:, paint:)`, where `paint` is a color or a
+// `striped` spec — `paint-stroke` turns that into a stroke paint.
 #let theorem-style(theme, key) = {
   let style = theme.theorem.at(key)
   if type(style) == dictionary {
     (label: style.color, paint: style.pattern)
   } else {
     (label: style, paint: style)
+  }
+}
+
+#let paint-stroke(paint) = {
+  if type(paint) == dictionary {
+    mono-stripes(
+      paint.bg,
+      fg: paint.fg,
+      spacing: paint.spacing,
+      thickness: paint.thickness,
+    )
+  } else {
+    paint
   }
 }
 
@@ -62,12 +85,12 @@
     strong: luma(60),
     theorem: (
       theorem: luma(40),
-      proposition: (color: luma(40), pattern: mono-stripes(luma(40))),
+      proposition: (color: luma(40), pattern: striped(luma(40))),
       corollary: luma(110),
-      lemma: (color: luma(110), pattern: mono-stripes(luma(110))),
+      lemma: (color: luma(110), pattern: striped(luma(110))),
       definition: luma(180),
-      example: (color: luma(180), pattern: mono-stripes(luma(180))),
-      remark: (color: luma(180), pattern: mono-stripes(luma(180))),
+      example: (color: luma(180), pattern: striped(luma(180))),
+      remark: (color: luma(180), pattern: striped(luma(180))),
     ),
   ),
   // Flexoki light (https://stephango.com/flexoki)

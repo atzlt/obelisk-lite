@@ -1,11 +1,9 @@
 // Theorem environments: shared numbering, margin labels, and references.
 
-#import "settings.typ": settings
-#import "theme.typ": theorem-style
+#import "settings.typ": appendix-index, appendix-numbering, appendix-pattern, design, settings
+#import "theme.typ": paint-stroke, theorem-style
 #import "layout.typ": place-side
-
-// Width of the colored bar that marks an environment in the outer margin.
-#let theorem-bar = 4pt
+#import "html.typ": proof as html-proof, theorem as html-theorem
 
 // All environments share one counter, numbered `<section>.<subsection>.<n>`.
 #let thm-counter = counter("theorem")
@@ -13,6 +11,13 @@
 // Render one environment: a margin bar, a label, and the body.
 #let theorem-render(env, title, number, body, theme-key: "theorem") = context {
   let s = settings.get()
+
+  // In HTML the label is an element floated into the margin and the bar is a
+  // background image; `place` and `outset` would drop both.
+  if target() == "html" {
+    return html-theorem(env, title, number, body, theme-key)
+  }
+
   let style = theorem-style(s.theme, theme-key)
 
   let label = block(
@@ -36,41 +41,84 @@
       top: overshoot,
       bottom: overshoot,
     ),
-    stroke: (left: (paint: style.paint, thickness: theorem-bar)),
+    stroke: (left: (paint: paint-stroke(style.paint), thickness: design.bar)),
   )
+}
+
+// Formats `@thm`, and its `@thm[!]` caption form. Inside an appendix the
+// pattern picks up the appendix letter, so a reference reads `A.1`.
+#let ref-rule(pattern) = it => context {
+  let el = it.element
+  if el != none and el.func() == figure and el.kind == "theorem" {
+    let location = el.location()
+    if it.supplement == [!] and el.caption != none {
+      return link(location, el.caption.body)
+    }
+    let p = if appendix-index.at(location).at(0) > 0 {
+      appendix-pattern(pattern)
+    } else {
+      pattern
+    }
+    return link(
+      location,
+      [#el.supplement #numbering(p, ..thm-counter.at(location))],
+    )
+  }
+  it
+}
+
+// HTML: `align` is unsupported and would drop the environment body, and
+// `set heading(numbering: ..)` does not carry over, so numbering restarts on the
+// level alone rather than on numbered headings.
+#let html-theorem-rules(it, base-level, pattern) = {
+  show figure.where(kind: "theorem"): it => it.body
+
+  thm-counter.update((1,))
+
+  show heading: it => {
+    it
+    if it.level <= base-level {
+      context {
+        let prefix = if it.numbering == appendix-numbering {
+          appendix-index.get()
+        } else {
+          counter(heading).get()
+        }
+        thm-counter.update(prefix + (1,))
+      }
+    }
+  }
+
+  show ref: ref-rule(pattern)
+  it
 }
 
 // Installed by `init` via `show: theorem-rules.with(...)`: suppresses the default
 // figure layout, restarts numbering each section, and formats `@thm` / `@thm[!]`.
-#let theorem-rules(it, base-level: 1, pattern: "1.1.1") = {
+#let theorem-rules(it, base-level: 1, pattern: "1.1.1") = context {
+  if target() == "html" { return html-theorem-rules(it, base-level, pattern) }
+
   show figure.where(kind: "theorem"): it => align(left, it.body)
 
   thm-counter.update((1,))
 
-  // Restart numbering, keeping the heading numbers as a prefix.
+  // Restart numbering, keeping the heading numbers as a prefix — the appendix
+  // letter replacing the section number inside an appendix.
   show heading: it => {
     it
     if it.numbering != none and it.level <= base-level {
       context {
-        thm-counter.update(counter(heading).get() + (1,))
+        let prefix = if it.numbering == appendix-numbering {
+          appendix-index.get()
+        } else {
+          counter(heading).get()
+        }
+        thm-counter.update(prefix + (1,))
       }
     }
   }
 
-  show ref: it => {
-    let el = it.element
-    if el != none and el.func() == figure and el.kind == "theorem" {
-      let location = el.location()
-      if it.supplement == [!] and el.caption != none {
-        return link(location, el.caption.body)
-      }
-      return link(
-        location,
-        [#el.supplement #numbering(pattern, ..thm-counter.at(location))],
-      )
-    }
-    it
-  }
+  show ref: ref-rule(pattern)
 
   it
 }
@@ -100,10 +148,15 @@
     #context {
       let s = settings.get()
       thm-counter.step(level: s.headings.thm.base + 1)
+      let pattern = if appendix-index.get().at(0) > 0 {
+        appendix-pattern(s.headings.thm.numbering)
+      } else {
+        s.headings.thm.numbering
+      }
       theorem-render(
         short-name,
         title,
-        numbering(s.headings.thm.numbering, ..thm-counter.get()),
+        numbering(pattern, ..thm-counter.get()),
         body,
         theme-key: theme-key,
       )
@@ -121,6 +174,7 @@
 
 #let proof(..args) = context {
   let (title, body) = split-arguments(args.pos(), "Proof")
+  if target() == "html" { return html-proof(title, body) }
   let s = settings.get()
   let half-gutter = s.side.half-gutter
   block(

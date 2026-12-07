@@ -25,15 +25,14 @@
 // `step` sets the line grid: consecutive baselines sit one step apart.
 // `ascender` is not configurable — `init` measures it from the body font.
 #let def-texts = (
-  size: 11pt,
+  size: 11.5pt,
   step: 7.5pt,
 )
 
 #let def-fonts = (
-  body: "XCharter",
+  body: "Charis SIL",
   math: "TeX Gyre Pagella Math",
   sans: "Hanken Grotesk",
-  mono: "IBM Plex Mono",
 )
 
 #let def-headings = (
@@ -51,6 +50,32 @@
     base: 1, // heading level at which theorem numbering restarts
     numbering: "1.1.1", // <section>.<subsection>.<theorem>
   ),
+)
+
+// Geometry fixed by the design rather than by configuration. Both render paths
+// and `obelisk.css` read these, so the stylesheet holds no number the package
+// does not own.
+#let design = (
+  // Page chrome.
+  rule: 0.75pt,
+  outline-rule: 0.25pt,
+  // Section opening.
+  emblem: 7cm,
+  emblem-overhang: 10pt,
+  emblem-font: 120pt,
+  emblem-stroke: 3pt,
+  emblem-border: 0.75pt,
+  title-scale: 3.5,
+  lead: 3,
+  title-space: 2,
+  // Subheadings, in grid steps.
+  h2-gap: (above: 4, below: 3),
+  h3-gap: (above: 3, below: 2),
+  // Margin notes.
+  small-scale: 2 / 3,
+  small-size: 0.75,
+  // Theorem environments.
+  bar: 4pt,
 )
 
 // Recursively fill missing (or `none`) entries of `user` from `defaults`.
@@ -102,6 +127,10 @@
     panic("Unknown theme: " + str(s.theme))
   }
 
+  // Keep the name as well as the dictionary: the web can offer several themes,
+  // and the one the document asks for is the base they are switched from.
+  s.theme-name = s.theme
+
   s.side.width = s.margin.e - s.side.margin - s.side.half-gutter
   s.body = (
     width: s.paper.width - s.margin.s - s.margin.e,
@@ -113,3 +142,49 @@
 
 // Published by `init` and read by every other module.
 #let settings = state("obelisk:settings", none)
+
+// The appendix counter: one entry per `appendix`, lettered from A.
+#let appendix-index = counter("appendix")
+
+// Marks a heading as an appendix. An appendix is a level-1 heading, but it
+// renders under its own letter instead of a section number: this numbering
+// function has no output, so the heading prints its title alone while still
+// stepping `counter(heading)` — which leaves the sections' numbers untouched
+// and gives the heading a value the show rules can recognise
+// (`it.numbering == appendix-numbering`).
+#let appendix-numbering = (..levels) => none
+
+// Rewrite a numbering pattern for an appendix: the first numeral becomes the
+// appendix letter, so a theorem pattern `1.1.1` reads `A.1.1`.
+#let appendix-pattern(pattern) = {
+  let out = ()
+  let replaced = false
+  for cluster in pattern.clusters() {
+    if not replaced and cluster == "1" {
+      out.push("A")
+      replaced = true
+    } else {
+      out.push(cluster)
+    }
+  }
+  out.join()
+}
+
+// Heading numbering: a section (level 1) is a divider page and carries no
+// number, deeper levels are dotted. Both targets set this — `counter(heading)`
+// only advances while numbering is active, and theorem numbers anchor to it.
+// Inside an appendix the letter replaces the first component: `A.1`, `A.1.1`.
+#let heading-numbering(..levels) = context {
+  let parts = levels.pos()
+  if parts.len() <= 1 { return none }
+  let index = appendix-index.get()
+  if index.at(0) > 0 {
+    numbering(
+      "A" + range(parts.len() - 1).map(_ => ".1").join(""),
+      ..index,
+      ..parts.slice(1),
+    )
+  } else {
+    parts.map(str).join(".")
+  }
+}
