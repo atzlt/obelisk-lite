@@ -1,0 +1,10 @@
+# Test document build outputs
+test.pdf
+test.html
+out.html
+
+# Editor and OS files
+.DS_Store
+Thumbs.db
+*.swp
+*~
